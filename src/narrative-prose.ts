@@ -288,8 +288,8 @@ export function createNarrativeContext(
  * Resolution order:
  *   1. `{name}`   → display name of `actors[0]` from `ctx.entityNames`
  *   2. `{target}` → display name of `actors[1]` from `ctx.entityNames`
- *   3. All keys in `entry.variables`
- *   4. Computed helpers: `{cause_str}`, `{location_str}`, etc.
+ *   3. Computed helpers: `{cause_str}`, `{location_str}`, etc.
+ *   4. All keys in `entry.variables`
  *   5. Any remaining `{varName}` → removed (empty string)
  */
 function applyTemplate(
@@ -322,26 +322,14 @@ function applyTemplate(
     faction_str:      vars["faction"]  ? ` in the ${vars["faction"]}`       : "",
   };
 
-  let result = template;
-
-  // Named actor substitutions
-  result = result.replace(/\{name\}/g,   primaryName);
-  result = result.replace(/\{target\}/g, targetName);
-
-  // Computed helpers
-  for (const [k, v] of Object.entries(helpers)) {
-    result = result.replace(new RegExp(`\\{${k}\\}`, "g"), v);
-  }
-
-  // Raw variables from entry
-  for (const [k, v] of Object.entries(vars)) {
-    result = result.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
-  }
-
-  // Remove any unresolved placeholders
-  result = result.replace(/\{[^}]+\}/g, "");
-
-  return result;
+  // Only scan the template. Names and quest text can contain braces or
+  // replacement tokens such as "$&" and must remain literal.
+  return template.replace(/\{([^}]+)\}/g, (_, key: string) => {
+    if (key === "name") return primaryName;
+    if (key === "target") return targetName;
+    if (Object.hasOwn(helpers, key)) return helpers[key]!;
+    return Object.hasOwn(vars, key) ? String(vars[key]) : "";
+  });
 }
 
 // ── Public render API ─────────────────────────────────────────────────────────

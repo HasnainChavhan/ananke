@@ -256,6 +256,21 @@ describe("renderEntryWithTone — variable substitution", () => {
     expect(prose).toContain("Sienna");
   });
 
+  it("renders quest data literally regardless of variable insertion order", () => {
+    const ctx = createNarrativeContext(NAMES);
+    const actorName = "Ada";
+    const questName = "Find {actorName} & earn $&";
+    for (const variables of [{ actorName, questName }, { questName, actorName }]) {
+      const entry = makeEntry("quest_completed", { variables });
+      expect(renderEntryWithTone(entry, ctx)).toBe('Ada completed the quest "Find {actorName} & earn $&".');
+    }
+  });
+
+  it("ignores unused variable names and removes missing template fields", () => {
+    const entry = makeEntry("quest_completed", { variables: { actorName: "Ada", "[": 1 } });
+    expect(renderEntryWithTone(entry, createNarrativeContext(NAMES))).toBe('Ada completed the quest "".');
+  });
+
   it("quest_completed includes quest name", () => {
     const entry = makeEntry("quest_completed", {
       actors: [1],
