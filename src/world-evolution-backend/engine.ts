@@ -397,7 +397,14 @@ function normalizeSnapshot(snapshot: WorldEvolutionSnapshot): WorldEvolutionSnap
     tradeRoutes: [...snapshot.tradeRoutes].map((r) => ({ ...r })).sort((a, b) => a.routeId.localeCompare(b.routeId)),
     governanceStates: [...snapshot.governanceStates].map((g) => ({ ...g, activeLawIds: [...g.activeLawIds] })).sort((a, b) => a.polityId.localeCompare(b.polityId)),
     governanceLawRegistry: [...snapshot.governanceLawRegistry].map((law) => ({ ...law })).sort((a, b) => a.lawId.localeCompare(b.lawId)),
-    epidemics: [...snapshot.epidemics].map((e) => ({ ...e })).sort((a, b) => `${a.polityId}:${a.diseaseId}`.localeCompare(`${b.polityId}:${b.diseaseId}`)),
+    epidemics: snapshot.epidemics
+      .map((e) => ({ ...e }))
+      .sort((a, b) => {
+        // Compare fields separately: IDs may themselves contain colons.
+        if (a.polityId !== b.polityId) return a.polityId < b.polityId ? -1 : 1;
+        if (a.diseaseId === b.diseaseId) return 0;
+        return a.diseaseId < b.diseaseId ? -1 : 1;
+      }),
     diseases: [...snapshot.diseases].map((d) => ({ ...d })).sort((a, b) => a.id.localeCompare(b.id)),
     climateByPolity: [...snapshot.climateByPolity]
       .map((entry) => ({ polityId: entry.polityId, active: entry.active.map(cloneClimateEvent) }))

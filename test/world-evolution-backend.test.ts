@@ -76,6 +76,21 @@ describe("world-evolution-backend", () => {
     immunityDuration_s: -1,
   };
 
+  it("canonicalizes epidemic IDs even when their colon-joined keys collide", () => {
+    const { snapshot } = createBaselineRequest();
+    snapshot.polities.push(createPolity("a:b", "D", "fD", ["L5"], 1000, 500, "Medieval", q(0.5), q(0.5)));
+    snapshot.diseases = ["b:c", "c"].map((id) => ({ ...TEST_PLAGUE, id }));
+    snapshot.epidemics = [
+      { polityId: "a", diseaseId: "b:c", prevalence_Q: q(0.08) },
+      { polityId: "a:b", diseaseId: "c", prevalence_Q: q(0.02) },
+    ];
+
+    const forward = createWorldEvolutionSnapshot(snapshot);
+    const reversed = createWorldEvolutionSnapshot({ ...snapshot, epidemics: [...snapshot.epidemics].reverse() });
+    expect(forward.epidemics).toHaveLength(2);
+    expect(reversed).toEqual(forward);
+  });
+
   it("is deterministic for the same snapshot + profile", () => {
     const req = createBaselineRequest();
     const first = runWorldEvolution(req);
